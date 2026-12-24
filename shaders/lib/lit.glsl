@@ -230,7 +230,13 @@ vec4 litFragment() {
             mirrored.y = abs(mirrored.y);
             float fresnel = 0.02 + 0.98 * pow5(1.0 - clamp(dot(-view, n), 0.0, 1.0));
             vec3 reflected = skyLevel > 0.001 ? skyRadiance(mirrored, wSunDir) * skyLevel : vec3(0.0);
-            float glint = sun > 0.0 ? pow(clamp(dot(mirrored, wKeyDir), 0.0, 1.0), 600.0) : 0.0;
+            // Nine pow32 factors make x^288; squared gives x^576, close to the x^600 this
+            // replaced. Multiplies only: pow() with a large exponent is slow and can be
+            // imprecise on mobile GPUs, and the pack already avoids it everywhere else
+            // (see v0.2.1). 576 vs 600 changes the glint width negligibly.
+            float glintCos = clamp(dot(mirrored, wKeyDir), 0.0, 1.0);
+            float glint288 = pow32(glintCos) * pow32(glintCos) * pow32(glintCos) * pow32(glintCos) * pow32(glintCos) * pow32(glintCos) * pow32(glintCos) * pow32(glintCos) * pow32(glintCos);
+            float glint = sun > 0.0 ? glint288 * glint288 : 0.0;
             #ifdef WATER_DEPTH
                 // How much water the eye looks through to the bottom (the depth without water): clear
                 // where shallow, its own colour where deep.
