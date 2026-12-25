@@ -252,7 +252,8 @@ void main() {
     #ifdef BLOOM
         color = mix(color, bloomAt(texcoord), BLOOM_STRENGTH);
     #endif
-    color = clamp(pow(tonemap(color), vec3(1.0 / 2.2)) * BRIGHTNESS, 0.0, 1.0);
+    // Fast gamma 2.0 encoding matches toLinear()'s c * c approximation without pow().
+    color = clamp(sqrt(tonemap(color)) * BRIGHTNESS, 0.0, 1.0);
 
     /* DRAWBUFFERS:0 */
     gl_FragData[0] = vec4(color, 1.0);

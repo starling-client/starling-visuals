@@ -11,8 +11,9 @@ uniform float far;
 uniform float nightVision;
 uniform int isEyeInWater;
 
+// Fast gamma 2.0 approximation for mobile GPUs (avoids per-pixel pow/exp2/log2).
 vec3 toLinear(vec3 c) {
-    return pow(max(c, vec3(1e-5)), vec3(2.2));
+    return c * c;
 }
 
 float luma(vec3 c) {
