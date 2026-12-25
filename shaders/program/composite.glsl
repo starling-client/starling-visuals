@@ -176,19 +176,34 @@ void main() {
 #else
             SkyState st = frameSkyState();
             float cloudAlpha = texture2D(colortex1, texcoord).r;
-            if (vHazeDensity > 0.0) {
-                float haze = 1.0 - exp(-hazeDepth(rel));
-                color = mix(color, hazeLight(dir, st), haze);
-            }
             if (cloudAlpha > 0.01) {
                 float edge = smoothstep(max(far * 2.0, 256.0), max(far * 3.5, 448.0), length(rel.xz));
                 float cloudVis = cloudAlpha * (1.0 - edge);
-                color = mix(overworldSky(dir, st), color, cloudVis);
-                sky = 1.0 - cloudVis;
+                if (cloudVis > 0.001) {
+                    if (vHazeDensity > 0.0) {
+                        float haze = 1.0 - exp(-hazeDepth(rel));
+                        if (haze > 0.002) {
+                            color = mix(color, hazeLight(dir, st), haze);
+                        }
+                    }
+                    color = mix(overworldSky(dir, st), color, cloudVis);
+                    sky = 1.0 - cloudVis;
+                } else {
+                    color = overworldSky(dir, st);
+                    sky = 1.0;
+                }
             } else {
+                if (vHazeDensity > 0.0) {
+                    float haze = 1.0 - exp(-hazeDepth(rel));
+                    if (haze > 0.002) {
+                        color = mix(color, hazeLight(dir, st), haze);
+                    }
+                }
                 // The world's edge fades into the sky behind it.
                 float edge = smoothstep(far * 0.7, far, length(rel.xz));
-                color = mix(color, skyRadianceWith(dir, st), edge);
+                if (edge > 0.0) {
+                    color = mix(color, skyRadianceWith(dir, st), edge);
+                }
                 sky = edge * edge;
             }
 #endif
