@@ -128,6 +128,33 @@ vec3 keyLightAt(vec3 n, float wrap, vec3 keyDir, SkyState st) {
 #endif
 }
 
+// The average sky light (zenith + horizon away from the sun) used for terrain fill lighting.
+// Skips under-horizon darkening and merges the rain mix and SKY_BRIGHTNESS across both samples.
+vec3 skyAmbientLight(SkyState st) {
+    vec3 zenithCol = st.zenith;
+    if (st.s.y > 0.0) {
+        zenithCol += st.sunCol * (0.5 / SUN_STRENGTH) * pow32(st.s.y);
+    } else if (st.s.y < 0.0) {
+        zenithCol += st.moonCol * 1.2 * pow32(-st.s.y);
+    }
+
+    vec3 hDir = normalize(vec3(-st.s.x, 0.1, -st.s.z));
+    float hHorizon = pow5(1.0 - clamp(hDir.y, 0.0, 1.0));
+    float hDs = dot(hDir, st.s);
+    vec3 horizCol = mix(st.zenith, st.rim, hHorizon);
+    if (hDs > 0.0) {
+        float hToward4 = pow4(hDs);
+        horizCol += vec3(1.0, 0.38, 0.10) * st.lowSun * st.day * hToward4 * hHorizon * 2.2;
+        horizCol += st.sunCol * (0.5 / SUN_STRENGTH) * pow8(hToward4);
+    } else if (hDs < 0.0) {
+        horizCol += st.moonCol * 1.2 * pow32(-hDs);
+    }
+
+    vec3 sky = 0.5 * (zenithCol + horizCol);
+    sky = mix(sky, vec3(luma(sky) * 0.8), rainStrength * 0.85);
+    return sky * SKY_BRIGHTNESS;
+}
+
 // Everything else reaching it with light levels `levels`: the sky around (half its colour, the
 // rest grey), the warm light the sunlit ground sends back, torches, and a floor that keeps caves
 // readable.
@@ -141,13 +168,15 @@ vec3 fillLightAt(vec3 n, vec2 levels, SkyState st) {
     vec3 floorLight = vec3(0.020, 0.016, 0.028) + nightVision * 0.3;
     return torch + floorLight;
 #else
+    vec3 floorLight = vec3(0.012, 0.013, 0.016) + nightVision * 0.3;
+    float sky2 = levels.y * levels.y;
+    if (sky2 <= 0.0) return torch + floorLight;
+
     // The sky's light is about the average of the zenith and a horizon away from the sun, and
     // nearer white than either.
-    vec3 sky = 0.5 * (skyRadianceWith(vec3(0.0, 1.0, 0.0), st) + skyRadianceWith(normalize(vec3(-st.s.x, 0.1, -st.s.z)), st));
+    vec3 sky = skyAmbientLight(st);
     vec3 ambient = mix(vec3(luma(sky)), sky, 0.4) * 1.6 * (0.75 + 0.25 * n.y);
     vec3 bounce = st.sunCol * max(st.s.y, 0.0) * 0.2 * (0.5 - 0.5 * n.y);
-    float sky2 = levels.y * levels.y;
-    vec3 floorLight = vec3(0.012, 0.013, 0.016) + nightVision * 0.3;
     return (ambient + bounce) * sky2 + torch + floorLight;
 #endif
 }

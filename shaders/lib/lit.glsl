@@ -16,7 +16,9 @@ out vec4 glcolor;
 out vec3 fill;
 out vec3 key;
 out float open;
+#if defined(TERRAIN) || defined(WATER)
 flat out int material;
+#endif
 #ifdef SHADOWED
 out vec3 shadowClip;
 #endif
@@ -31,7 +33,9 @@ flat out vec3 wKeyDir;
 flat out vec3 wSunCol;
 #endif
 
+#if defined(TERRAIN) || defined(WATER)
 attribute vec4 mc_Entity;
+#endif
 
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
@@ -48,7 +52,9 @@ float bakedShade(vec3 n) {
 void litVertex() {
     texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
     glcolor = gl_Color;
-    material = int(mc_Entity.x + 0.5);
+    #if defined(TERRAIN) || defined(WATER)
+        material = int(mc_Entity.x + 0.5);
+    #endif
     vec4 position = gl_ModelViewMatrix * gl_Vertex;
     gl_Position = gl_ProjectionMatrix * position;
 
@@ -125,7 +131,9 @@ in vec4 glcolor;
 in vec3 fill;
 in vec3 key;
 in float open;
+#if defined(TERRAIN) || defined(WATER)
 flat in int material;
+#endif
 #ifdef SHADOWED
 in vec3 shadowClip;
 #endif
