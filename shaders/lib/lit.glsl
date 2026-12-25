@@ -250,10 +250,19 @@ vec4 litFragment() {
             }
             #ifdef WATER_DEPTH
                 // How much water the eye looks through to the bottom (the depth without water): clear
-                // where shallow, its own colour where deep.
+                // where shallow, its own colour where deep. Uses 2-component Z linearization along
+                // the same camera ray to avoid a full mat4 inverse projection per water pixel.
                 float bottom = texture2D(depthtex1, gl_FragCoord.xy / vec2(viewWidth, viewHeight)).r;
-                vec4 under = gbufferProjectionInverse * vec4(vec3(gl_FragCoord.xy / vec2(viewWidth, viewHeight), bottom) * 2.0 - 1.0, 1.0);
-                float through = bottom >= 1.0 ? 64.0 : max(length(under.xyz / under.w) - length(rel), 0.0);
+                float through = 64.0;
+                if (bottom < 1.0) {
+                    float waterNdcZ = gl_FragCoord.z * 2.0 - 1.0;
+                    vec2 waterZw = gbufferProjectionInverse[2].zw * waterNdcZ + gbufferProjectionInverse[3].zw;
+                    float waterDistZ = -waterZw.x / waterZw.y;
+                    float bottomNdcZ = bottom * 2.0 - 1.0;
+                    vec2 bottomZw = gbufferProjectionInverse[2].zw * bottomNdcZ + gbufferProjectionInverse[3].zw;
+                    float bottomDistZ = -bottomZw.x / bottomZw.y;
+                    through = max(length(rel) * (bottomDistZ / max(waterDistZ, 1e-4) - 1.0), 0.0);
+                }
                 float body = clamp(1.0 - exp(-through * 0.35), 0.12, 0.92);
             #else
                 float body = 0.65;
