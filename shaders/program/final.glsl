@@ -127,22 +127,11 @@ float screenLod(float level) {
     return max(level + vLodBase, 0.0);
 }
 
-// The scene blurred over a few sizes: 4-tap tent on the sharper lower mips, 1 bilinear tap on
-// the coarser higher mips.
+// The scene blurred over a few sizes using one bilinear hardware mipmap tap per level.
 vec3 bloomAt(vec2 uv) {
     vec3 sum = vec3(0.0);
     for (int i = 1; i <= BLOOM_LEVELS; i++) {
-        float lod = screenLod(float(i));
-        if (i <= 2) {
-            vec2 texel = exp2(lod) * vInvViewSize;
-            sum += 0.25 * (
-                textureLod(colortex0, uv + texel * vec2(0.7, 0.7), lod).rgb
-                + textureLod(colortex0, uv + texel * vec2(-0.7, 0.7), lod).rgb
-                + textureLod(colortex0, uv + texel * vec2(0.7, -0.7), lod).rgb
-                + textureLod(colortex0, uv + texel * vec2(-0.7, -0.7), lod).rgb);
-        } else {
-            sum += textureLod(colortex0, uv, lod).rgb;
-        }
+        sum += textureLod(colortex0, uv, screenLod(float(i))).rgb;
     }
     return sum / float(BLOOM_LEVELS);
 }
