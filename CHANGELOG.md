@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Replaced the last per-pixel `pow(…, 600.0)` (the water sun glint in `lib/lit.glsl`) with multiply-only `pow32` factors (x^576): cheaper and more precise on mobile GPUs, completing the `pow` removal started in v0.2.1
+
 ## v0.2.3
 - Added motion blur
 - Added depth of field
