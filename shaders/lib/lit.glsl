@@ -31,6 +31,11 @@ out vec3 normal;
 flat out vec3 wSunDir;
 flat out vec3 wKeyDir;
 flat out vec3 wSunCol;
+flat out vec3 wMoonCol;
+flat out vec3 wZenith;
+flat out vec3 wRim;
+flat out float wDay;
+flat out float wLowSun;
 #endif
 
 #if defined(TERRAIN) || defined(WATER)
@@ -119,6 +124,11 @@ void litVertex() {
         wSunDir = s;
         wKeyDir = keyDir;
         wSunCol = st.sunCol;
+        wMoonCol = st.moonCol;
+        wZenith = st.zenith;
+        wRim = st.rim;
+        wDay = st.day;
+        wLowSun = st.lowSun;
     #endif
 }
 
@@ -146,6 +156,11 @@ in vec3 normal;
 flat in vec3 wSunDir;
 flat in vec3 wKeyDir;
 flat in vec3 wSunCol;
+flat in vec3 wMoonCol;
+flat in vec3 wZenith;
+flat in vec3 wRim;
+flat in float wDay;
+flat in float wLowSun;
 #endif
 
 uniform sampler2D gtexture;
@@ -237,7 +252,11 @@ vec4 litFragment() {
             vec3 mirrored = reflect(view, n);
             mirrored.y = abs(mirrored.y);
             float fresnel = 0.02 + 0.98 * pow5(1.0 - clamp(dot(-view, n), 0.0, 1.0));
-            vec3 reflected = skyLevel > 0.001 ? skyRadiance(mirrored, wSunDir) * skyLevel : vec3(0.0);
+            vec3 reflected = vec3(0.0);
+            if (skyLevel > 0.001) {
+                SkyState st = SkyState(wSunDir, wSunCol, wMoonCol, wDay, wLowSun, wZenith, wRim);
+                reflected = skyRadianceWith(mirrored, st) * skyLevel;
+            }
             // pow32(x) is x^32; its 9th power is x^288 and squaring gives x^576, close to the
             // x^600 this replaced. Multiplies only: pow() with a large exponent is slow and can
             // be imprecise on mobile GPUs, and the pack already avoids it elsewhere (see
