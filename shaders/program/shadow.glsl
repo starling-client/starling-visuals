@@ -1,5 +1,6 @@
 // Starling Visuals: the world seen from the sun (or moon) into the shadow map, distorted as the
-// lookups in lit.glsl undo. Water casts none: the sun goes on lighting what is under it.
+// lookups in lit.glsl undo. Water and thin plants cast none: the sun goes on lighting what is
+// under them and avoids noisy shadow shimmer.
 
 #include "/lib/common.glsl"
 
@@ -10,7 +11,8 @@ out vec2 texcoord;
 attribute vec4 mc_Entity;
 
 void main() {
-    if (int(mc_Entity.x + 0.5) == 10001) {
+    int id = int(mc_Entity.x + 0.5);
+    if (id == 10001 || id == 10002) {
         texcoord = vec2(0.0);
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         return;
